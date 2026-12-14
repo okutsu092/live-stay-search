@@ -1,4 +1,3 @@
-
 import type { Metadata } from 'next'
 import HomeClient from './HomeClient'
 import type { Venue } from './HomeClient'
@@ -9,10 +8,10 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: {
     absolute:
-      'ライブ・イベント会場周辺のホテル検索｜ライブ会場ホテルサーチ',
+      'ライブ遠征のホテル検索｜ライブ・イベント会場周辺の宿泊先を比較',
   },
   description:
-    'ライブ・コンサート・イベント会場から近いホテルを検索。会場と検索範囲を選び、周辺の宿泊施設を距離で探せます。',
+    'ライブ・コンサート遠征に便利なホテルを会場別に検索。1km・3km・5km以内の宿泊施設を会場からの距離・楽天トラベルの参考料金・口コミ評価で比較できます。',
   alternates: {
     canonical: 'https://live-stay-search.vercel.app/',
   },
