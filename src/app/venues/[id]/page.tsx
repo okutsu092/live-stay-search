@@ -5,6 +5,7 @@ import VenueDetailClient from './VenueDetailClient'
 import type { Hotel, Venue } from './VenueDetailClient'
 import { createPublicServerClient } from '@/lib/supabase-server'
 
+
 export const dynamic = 'force-dynamic'
 
 const BASE_URL = 'https://live-stay-search.vercel.app'
@@ -58,11 +59,11 @@ export async function generateMetadata({
 
   return {
     title: {
-      absolute: `${venue.name}周辺のホテル検索｜ライブ会場ホテルサーチ`,
+      absolute: `${venue.name}周辺のホテル検索｜ライブ遠征に便利な宿泊先`,
     },
     description:
       `${venue.name}周辺のホテルを検索。` +
-      '会場からの距離や楽天トラベルでの最低料金を確認して、宿泊施設を探せます。',
+      '1km・3km・5km以内のホテルを距離・楽天トラベルの参考料金・口コミ評価で比較。会場情報も確認できます。',
     alternates: {
       canonical: `${BASE_URL}/venues/${venue.id}`,
     },
@@ -92,22 +93,24 @@ export default async function VenuePage({
 
   const supabase = createPublicServerClient()
 
-  const { data: venueData, error: venueError } = await supabase
-    .from('venues')
-    .select('id, name, prefecture, address, nearest_station_access, official_url, max_capacity, venue_image_url')
-    .order('name')
-    .returns<Venue[]>()
+  const [venueResult, hotelResult] = await Promise.all([
+    supabase
+      .from('venues')
+      .select('id, name, prefecture, address, nearest_station_access, official_url, max_capacity, venue_image_url')
+      .order('name')
+      .returns<Venue[]>(),
+    supabase.rpc('search_hotels_near_venue_with_reviews', {
+      venue_name: venue.name,
+      radius_meters: initialRadius,
+    }),
+  ])
+  const { data: venueData, error: venueError } = venueResult
+  const { data: hotelData, error: hotelError } = hotelResult
 
   if (venueError) {
     console.error('会場一覧の取得に失敗:', venueError.message)
     throw new Error('会場一覧を取得できませんでした。')
   }
-
-  const { data: hotelData, error: hotelError } = await supabase
-    .rpc('search_hotels_near_venue_with_reviews', {
-      venue_name: venue.name,
-      radius_meters: initialRadius,
-    })
 
   if (hotelError) {
     console.error('ホテル検索に失敗:', hotelError.message)
@@ -119,6 +122,11 @@ export default async function VenuePage({
   }
 
   const initialHotels = hotelData as Hotel[]
+  const nearbyHotelCount = initialHotels.filter((hotel) => hotel.distance_km <= 1).length
+  const nearbyAnswer = `${venue.name}から1km以内に、このサイトの掲載ホテルが${nearbyHotelCount}件あります。候補が少ない場合は3km・5kmへ検索範囲を広げてください。距離は徒歩での移動時間ではありません。`
+  const relatedVenues = venue.prefecture?.trim()
+    ? (venueData ?? []).filter((item) => item.id !== venue.id && item.prefecture === venue.prefecture).slice(0, 6)
+    : []
 
   const nearestHotel =
     initialHotels.length > 0
@@ -166,7 +174,7 @@ export default async function VenuePage({
         name: `${venue.name}から近いホテルはありますか？`,
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `このページでは、${venue.name}から1km・3km・5km以内のホテルを検索できます。会場に近いホテルを探したい場合は1km以内から確認し、候補が少ない場合は3km・5kmへ検索範囲を広げてください。`,
+          text: nearbyAnswer,
         },
       },
       {
@@ -264,9 +272,7 @@ export default async function VenuePage({
                   {venue.name}から近いホテルはありますか？
                 </h3>
                 <p className="mt-2 text-sm leading-7 text-slate-600">
-                  このページでは、{venue.name}から1km・3km・5km以内のホテルを検索できます。
-                  会場に近いホテルを探したい場合は、まず1km以内から確認し、
-                  候補が少ない場合は3km・5kmへ検索範囲を広げてください。
+                  {nearbyAnswer}
                 </p>
               </div>
 
@@ -324,6 +330,21 @@ export default async function VenuePage({
           </div>
         </div>
       </section>
+      {relatedVenues.length > 0 && (
+        <section className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-8" aria-labelledby="related-venues-heading">
+          <h2 id="related-venues-heading" className="text-xl font-black text-slate-900 sm:text-2xl">{venue.prefecture}のその他のライブ・イベント会場</h2>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {relatedVenues.map((item) => (
+              <li key={item.id}>
+                <a href={`/venues/${item.id}`} className="flex h-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm font-bold text-slate-800 transition hover:border-blue-300 hover:bg-blue-50">
+                  <span>{item.name}周辺のホテル</span><span aria-hidden="true" className="text-blue-700">→</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <a href="/venues" className="mt-5 inline-block text-sm font-bold text-blue-700 underline underline-offset-4">すべての会場を見る →</a>
+        </section>
+      )}
       <footer className="bg-slate-950 px-4 py-8 text-center text-sm text-slate-400">
         <a
           href="/"
