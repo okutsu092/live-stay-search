@@ -5,7 +5,6 @@ import VenueDetailClient from './VenueDetailClient'
 import type { Hotel, Venue } from './VenueDetailClient'
 import { createPublicServerClient } from '@/lib/supabase-server'
 
-
 export const dynamic = 'force-dynamic'
 
 const BASE_URL = 'https://live-stay-search.vercel.app'
@@ -218,6 +217,7 @@ export default async function VenuePage({
       />
 
       <VenueDetailClient
+        initialVenueId={venue.id}
         key={`${venue.id}-${initialRadius}`}
         venues={venueData ?? []}
         initialSelectedVenue={venue.name}

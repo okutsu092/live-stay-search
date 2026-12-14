@@ -1,7 +1,7 @@
+
 'use client'
 
-import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import { groupVenuesByPrefecture } from '@/lib/group-venues'
 
 export type Venue = {
@@ -73,12 +73,17 @@ export default function HomeClient({
   initialRadius,
   isVenuePage = false,
 }: HomeClientProps) {
-  const router = useRouter()
-  const [loading, startTransition] = useTransition()
+  const [loading, setLoading] = useState(false)
+  useEffect(() => {
+    const resetLoading = () => setLoading(false)
+    window.addEventListener('pageshow', resetLoading)
+    return () => window.removeEventListener('pageshow', resetLoading)
+  }, [])
 
-  const [selectedVenue, setSelectedVenue] = useState(
-    isVenuePage ? initialSelectedVenue : ''
+  const [selectedVenueId, setSelectedVenueId] = useState(
+    isVenuePage ? String(venues.find((venue) => venue.name === initialSelectedVenue)?.id ?? '') : ''
   )
+  const selectedVenue = venues.find((venue) => String(venue.id) === selectedVenueId)?.name ?? ''
   const [radius, setRadius] = useState(initialRadius)
 
   const venueGroups = groupVenuesByPrefecture(venues)
@@ -114,7 +119,7 @@ const lowestPrice =
 
   function searchHotels() {
     const venue = venues.find(
-      (item) => item.name === selectedVenue
+      (item) => String(item.id) === selectedVenueId
     )
 
     if (!venue || loading) return
@@ -129,9 +134,8 @@ const lowestPrice =
 
     if (currentUrl === destination) return
 
-    startTransition(() => {
-      router.push(destination)
-    })
+    setLoading(true)
+    window.location.assign(destination)
   }
 
   return (
@@ -317,8 +321,8 @@ const lowestPrice =
 
                   <select
                     id="venue"
-                    value={selectedVenue}
-                    onChange={(event) => setSelectedVenue(event.target.value)}
+                    value={selectedVenueId}
+                    onChange={(event) => setSelectedVenueId(event.target.value)}
                     disabled={venues.length === 0 || loading}
                     className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm font-medium text-slate-900 outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100 disabled:bg-slate-100 sm:min-h-14 sm:px-4 sm:text-base"
                   >
@@ -330,7 +334,7 @@ const lowestPrice =
                         label={group.prefecture}
                       >
                         {group.venues.map((venue) => (
-                          <option key={venue.id} value={venue.name}>
+                          <option key={venue.id} value={String(venue.id)}>
                             {venue.name}
                           </option>
                         ))}
@@ -366,7 +370,7 @@ const lowestPrice =
                 <button
                   type="button"
                   onClick={searchHotels}
-                  disabled={loading || !selectedVenue}
+                  disabled={loading || !selectedVenueId}
                   className="flex min-h-12 w-full items-center justify-center rounded-xl bg-blue-700 px-5 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-blue-800 hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-14 sm:px-7 sm:text-base"
                 >
                   {loading
@@ -639,3 +643,4 @@ const lowestPrice =
     </main>
   )
 }
+  
