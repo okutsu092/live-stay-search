@@ -46,6 +46,8 @@ const hotelFilters: { mode: FilterMode; label: string; matches: (hotel: Hotel) =
   { mode: 'reviews', label: '口コミ100件以上', matches: (hotel) => hotel.review_count != null && hotel.review_count >= 100 },
 ]
 
+const INITIAL_HOTEL_LIMIT = 9
+
 const DEFAULT_VENUE_IMAGE = "/hero-concert.png"
 
 function ReviewStars({ rating }: { rating: number }) {
@@ -99,6 +101,8 @@ export default function VenueDetailClient({
   const currentVenue = venues.find(
     (venue) => venue.id === initialVenueId
   )
+
+  const officialUrl = currentVenue?.official_url?.trim()
 
   const venueHeroImage =
     currentVenue?.venue_image_url?.trim() || DEFAULT_VENUE_IMAGE
@@ -227,6 +231,138 @@ export default function VenueDetailClient({
 
     setLoading(true)
     window.location.assign(`${destination}#hotel-results`)
+  }
+
+  function renderHotelCard(hotel: Hotel) {
+    const hotelTags = getHotelTags(hotel)
+
+    return (
+      <article
+        key={hotel.hotel_id}
+        className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl"
+      >
+        {/* Hotel image */}
+        <div className="relative aspect-[16/9] overflow-hidden bg-slate-100">
+          {hotel.hotel_image_url ? (
+            <img
+              src={hotel.hotel_image_url}
+              alt={hotel.hotel_name}
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center text-5xl text-slate-300">
+              🏨
+            </div>
+          )}
+
+          <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
+            <span className="rounded-lg bg-white/95 px-3 py-1.5 text-sm font-extrabold text-blue-700 shadow-sm backdrop-blur sm:text-base">
+              {hotel.distance_km.toFixed(1)}km
+            </span>
+
+            {hotel.review_average != null && (
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-sm font-extrabold text-slate-800 shadow-sm backdrop-blur sm:text-base">
+                <span aria-hidden="true">⭐</span>
+                {hotel.review_average.toFixed(1)}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Hotel content */}
+        <div className="flex flex-1 flex-col p-5">
+          <h3 className="break-words text-xl font-black leading-7 text-slate-900">
+            {hotel.hotel_name}
+          </h3>
+
+          <div className="mt-3 space-y-2">
+            <p className="flex items-start gap-2 text-sm leading-6 text-slate-600">
+              <span className="shrink-0" aria-hidden="true">
+                📍
+              </span>
+              <span>{hotel.address}</span>
+            </p>
+
+            <p className="flex items-center gap-2 text-sm font-bold text-slate-700">
+              <span aria-hidden="true">🎵</span>
+              会場から約 {hotel.distance_km}km
+            </p>
+          </div>
+
+          {hotelTags.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {hotelTags.map((tag) => (
+                <span
+                  key={tag.label}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-bold ring-1 ${tag.className}`}
+                >
+                  {tag.label}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1">
+            {hotel.review_average != null ? (
+              <>
+                <ReviewStars rating={hotel.review_average} />
+                {hotel.review_count != null && (
+                  <span className="text-xs text-slate-500">
+                    口コミ {hotel.review_count.toLocaleString('ja-JP')}件
+                  </span>
+                )}
+              </>
+            ) : (
+              <span className="text-xs text-slate-400">
+                口コミ情報なし
+              </span>
+            )}
+          </div>
+
+          {hotel.review_updated_at && (
+            <p className="mt-1 text-xs text-slate-500">口コミ更新日：{hotel.review_updated_at.slice(0, 10).replace(/-/g, '/')}</p>
+          )}
+
+          <div className="mt-5">
+            <p className="text-xs font-medium text-slate-500">
+              楽天トラベルでの最低料金（目安）
+            </p>
+
+            {hotel.price_min != null && hotel.price_min > 0 ? (
+              <p className="mt-1 text-sm font-bold text-slate-700">
+                1泊
+                <span className="ml-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl">
+                  {hotel.price_min.toLocaleString('ja-JP')}
+                </span>
+                <span className="ml-1 text-xs font-black text-slate-900 sm:text-sm">
+                  円〜
+                </span>
+              </p>
+            ) : (
+              <p className="mt-2 text-sm font-semibold text-slate-500">
+                料金情報なし
+              </p>
+            )}
+          </div>
+
+          {hotel.affiliate_url ? (
+            <a
+              href={hotel.affiliate_url}
+              target="_blank"
+              rel="sponsored noopener noreferrer"
+              className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-blue-700 px-5 py-3 text-center text-sm font-extrabold text-white shadow-sm transition hover:bg-blue-800 hover:shadow-md focus:outline-none focus:ring-4 focus:ring-blue-200 sm:mt-auto"
+            >
+              空室・料金を見る →
+            </a>
+          ) : (
+            <div className="mt-5 rounded-xl bg-slate-100 px-5 py-3 text-center text-sm font-semibold text-slate-500 sm:mt-auto">
+              予約情報準備中
+            </div>
+          )}
+        </div>
+      </article>
+    )
   }
 
   return (
@@ -540,6 +676,27 @@ export default function VenueDetailClient({
                   <p className="mt-1 whitespace-pre-line break-words text-sm font-semibold leading-6 text-slate-800">{currentVenue?.max_capacity != null ? `${currentVenue.max_capacity.toLocaleString('ja-JP')}人` : '情報なし'}</p>
                 </div>
               </div>
+              <div className="flex items-start gap-3">
+                <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-base">
+                  🔗
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-slate-500">公式サイト</p>
+                  {officialUrl && /^https?:\/\//i.test(officialUrl) ? (
+                    <a
+                      href={officialUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 block break-all text-sm font-semibold leading-6 text-blue-700 underline underline-offset-4 transition hover:text-blue-900"
+                    >
+                      {officialUrl}
+                      <span className="sr-only">（新しいタブで開きます）</span>
+                    </a>
+                  ) : (
+                    <p className="mt-1 text-sm font-semibold leading-6 text-slate-800">情報なし</p>
+                  )}
+                </div>
+              </div>
             </div>
 
             {/* Search summary cards */}
@@ -590,7 +747,7 @@ export default function VenueDetailClient({
           <p className="mt-3 text-xs leading-6 text-slate-500">掲載データによる絞り込みです。料金・空室は予約サイトで最新情報をご確認ください。表示距離は徒歩時間ではありません。</p>
         </section>
 
-        <p className="mt-5 text-sm font-bold text-slate-700" role="status">{visibleHotels.length.toLocaleString('ja-JP')}件表示（全{initialHotels.length.toLocaleString('ja-JP')}件）</p>
+        <p className="mt-5 text-sm font-bold text-slate-700" role="status">該当{visibleHotels.length.toLocaleString('ja-JP')}件（検索範囲内 全{initialHotels.length.toLocaleString('ja-JP')}件）</p>
         <div
           className="mt-3 flex flex-wrap gap-2"
           aria-label="ホテルの並び替え"
@@ -628,138 +785,24 @@ export default function VenueDetailClient({
             {filterMode !== 'all' && <button type="button" onClick={() => setFilterMode('all')} className="mt-4 rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white">すべてのホテルを表示</button>}
           </div>
         ) : (
-          <div className="mt-6 grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {visibleHotels.map((hotel) => {
-              const hotelTags = getHotelTags(hotel)
+          <div className="mt-6">
+            <div className="grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {visibleHotels.slice(0, INITIAL_HOTEL_LIMIT).map(renderHotelCard)}
+            </div>
 
-              return (
-                <article
-                  key={hotel.hotel_id}
-                  className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl"
-                >
-                  {/* Hotel image */}
-                  <div className="relative aspect-[16/9] overflow-hidden bg-slate-100">
-                    {hotel.hotel_image_url ? (
-                      <img
-                        src={hotel.hotel_image_url}
-                        alt={hotel.hotel_name}
-                        loading="lazy"
-                        className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-5xl text-slate-300">
-                        🏨
-                      </div>
-                    )}
-
-                    <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
-                      <span className="rounded-lg bg-white/95 px-3 py-1.5 text-sm font-extrabold text-blue-700 shadow-sm backdrop-blur sm:text-base">
-                        {hotel.distance_km.toFixed(1)}km
-                      </span>
-
-                      {hotel.review_average != null && (
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-sm font-extrabold text-slate-800 shadow-sm backdrop-blur sm:text-base">
-                          <span aria-hidden="true">⭐</span>
-                          {hotel.review_average.toFixed(1)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Hotel content */}
-                  <div className="flex flex-1 flex-col p-5">
-                    <h3 className="break-words text-xl font-black leading-7 text-slate-900">
-                      {hotel.hotel_name}
-                    </h3>
-
-                    <div className="mt-3 space-y-2">
-                      <p className="flex items-start gap-2 text-sm leading-6 text-slate-600">
-                        <span className="shrink-0" aria-hidden="true">
-                          📍
-                        </span>
-                        <span>{hotel.address}</span>
-                      </p>
-
-                      <p className="flex items-center gap-2 text-sm font-bold text-slate-700">
-                        <span aria-hidden="true">🎵</span>
-                        会場から約 {hotel.distance_km}km
-                      </p>
-                    </div>
-
-                    {hotelTags.length > 0 && (
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {hotelTags.map((tag) => (
-                          <span
-                            key={tag.label}
-                            className={`rounded-lg px-2.5 py-1 text-xs font-bold ring-1 ${tag.className}`}
-                          >
-                            {tag.label}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1">
-                      {hotel.review_average != null ? (
-                        <>
-                          <ReviewStars rating={hotel.review_average} />
-                          {hotel.review_count != null && (
-                            <span className="text-xs text-slate-500">
-                              口コミ {hotel.review_count.toLocaleString('ja-JP')}件
-                            </span>
-                          )}
-                        </>
-                      ) : (
-                        <span className="text-xs text-slate-400">
-                          口コミ情報なし
-                        </span>
-                      )}
-                    </div>
-
-                    {hotel.review_updated_at && (
-                      <p className="mt-1 text-xs text-slate-500">口コミ更新日：{hotel.review_updated_at.slice(0, 10).replace(/-/g, '/')}</p>
-                    )}
-
-                    <div className="mt-5">
-                      <p className="text-xs font-medium text-slate-500">
-                        楽天トラベルでの最低料金（目安）
-                      </p>
-
-                      {hotel.price_min != null && hotel.price_min > 0 ? (
-                        <p className="mt-1 text-sm font-bold text-slate-700">
-                          1泊
-                          <span className="ml-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl">
-                            {hotel.price_min.toLocaleString('ja-JP')}
-                          </span>
-                          <span className="ml-1 text-xs font-black text-slate-900 sm:text-sm">
-                            円〜
-                          </span>
-                        </p>
-                      ) : (
-                        <p className="mt-2 text-sm font-semibold text-slate-500">
-                          料金情報なし
-                        </p>
-                      )}
-                    </div>
-
-                    {hotel.affiliate_url ? (
-                      <a
-                        href={hotel.affiliate_url}
-                        target="_blank"
-                        rel="sponsored noopener noreferrer"
-                        className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-blue-700 px-5 py-3 text-center text-sm font-extrabold text-white shadow-sm transition hover:bg-blue-800 hover:shadow-md focus:outline-none focus:ring-4 focus:ring-blue-200 sm:mt-auto"
-                      >
-                        空室・料金を見る →
-                      </a>
-                    ) : (
-                      <div className="mt-5 rounded-xl bg-slate-100 px-5 py-3 text-center text-sm font-semibold text-slate-500 sm:mt-auto">
-                        予約情報準備中
-                      </div>
-                    )}
-                  </div>
-                </article>
-              )
-            })}
+            {/* 10件目以降も初期HTMLに出力。クリックによる追加取得はしない。 */}
+            {visibleHotels.length > INITIAL_HOTEL_LIMIT && (
+              <details key={`${sortMode}-${filterMode}`} className="group/more mt-6">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-center gap-3 rounded-xl border border-blue-200 bg-white px-5 py-4 text-center text-sm font-bold text-blue-700 shadow-sm transition hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 [&::-webkit-details-marker]:hidden sm:text-base">
+                  <span className="group-open/more:hidden">残り{(visibleHotels.length - INITIAL_HOTEL_LIMIT).toLocaleString('ja-JP')}件のホテルを表示</span>
+                  <span className="hidden group-open/more:inline">残りのホテルを閉じる</span>
+                  <span aria-hidden="true" className="text-lg leading-none transition-transform group-open/more:rotate-180">⌄</span>
+                </summary>
+                <div className="mt-5 grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
+                  {visibleHotels.slice(INITIAL_HOTEL_LIMIT).map(renderHotelCard)}
+                </div>
+              </details>
+            )}
           </div>
         )}
       </section>

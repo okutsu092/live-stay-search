@@ -1,3 +1,4 @@
+
 import { groupVenuesByPrefecture } from '../../lib/group-venues'
 
 type Venue = {
@@ -40,7 +41,8 @@ export default function VenuesContent({ venues }: VenuesProps) {
             </a>
 
             <a
-              href="/venues" aria-current="page"
+              href="/venues"
+              aria-current="page"
               className="rounded-full bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700"
             >
               ライブ・イベント会場一覧
