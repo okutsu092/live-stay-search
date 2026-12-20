@@ -5,6 +5,7 @@ import VenueDetailClient from './VenueDetailClient'
 import VenueGuide from './VenueGuide'
 import type { Hotel, Venue } from './VenueDetailClient'
 import { createPublicServerClient } from '@/lib/supabase-server'
+import { getVenueGuide } from '@/data/venue-guides'
 
 export const dynamic = 'force-dynamic'
 
@@ -109,13 +110,18 @@ export async function generateMetadata({
     notFound()
   }
 
+  const seo = getVenueGuide(venue.id)?.seo
+
   return {
     title: {
-      absolute: `${venue.name}周辺のホテル検索｜ライブ会場ホテルサーチ`,
+      absolute: seo
+        ? `${seo.title}｜ライブ会場ホテルサーチ`
+        : `${venue.name}周辺のホテル検索｜ライブ会場ホテルサーチ`,
     },
     description:
-      `${venue.name}周辺のホテルをライブ・イベント遠征向けに検索。` +
-      '会場から1km・3km・5km以内の掲載ホテルを距離・参考料金・口コミ評価で比較できます。',
+      seo?.description ??
+      (`${venue.name}周辺のホテルをライブ・イベント遠征向けに検索。` +
+        '会場から1km・3km・5km以内の掲載ホテルを距離・参考料金・口コミ評価で比較できます。'),
     alternates: {
       canonical: `${BASE_URL}/venues/${venue.id}`,
     },
@@ -270,6 +276,7 @@ export default async function VenuePage({
         venues={venueData ?? []}
         initialVenueId={venue.id}
         initialSelectedVenue={venue.name}
+        heroDescription={getVenueGuide(venue.id)?.seo?.heroDescription}
         initialHotels={initialHotels}
         initialRadius={initialRadius}
       />

@@ -31,6 +31,7 @@ type Props = {
   initialVenueId: number
   venues: Venue[]
   initialSelectedVenue: string
+  heroDescription?: string | undefined
   initialHotels: Hotel[]
   initialRadius: number
 }
@@ -83,6 +84,7 @@ export default function VenueDetailClient({
   initialVenueId,
   venues,
   initialSelectedVenue,
+  heroDescription,
   initialHotels,
   initialRadius,
 }: Props) {
@@ -498,12 +500,14 @@ export default function VenueDetailClient({
               <h1 className="mt-4 text-3xl font-black leading-[1.15] tracking-tight text-white sm:mt-5 sm:text-5xl lg:text-6xl">
                 {initialSelectedVenue}
                 <br />
-                <span className="text-sky-300">周辺のホテル</span>
+                <span className="text-sky-300">
+                  {heroDescription ? '周辺のホテル検索' : '周辺のホテル'}
+                </span>
               </h1>
 
               <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-100 sm:text-base">
-                会場からの距離・宿泊料金・口コミを比較して、
-                ライブやイベントの遠征に便利なホテルを探せます。
+                {heroDescription ??
+                  '会場からの距離・宿泊料金・口コミを比較して、ライブやイベントの遠征に便利なホテルを探せます。'}
               </p>
 
               {currentVenue?.address && (
@@ -625,7 +629,7 @@ export default function VenueDetailClient({
             </p>
 
             <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
-              {initialSelectedVenue}周辺のホテル
+              {initialSelectedVenue}周辺のホテル{heroDescription ? '検索結果' : ''}
             </h2>
           </div>
         </div>

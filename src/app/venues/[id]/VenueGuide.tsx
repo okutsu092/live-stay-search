@@ -284,7 +284,7 @@ export default function VenueGuide({
                 id="venue-guide-heading"
                 className="mt-2 text-2xl font-black text-slate-900 sm:text-3xl"
               >
-                {venueName}周辺のライブ遠征ガイド
+                {guide.seo?.guideHeading ?? `${venueName}周辺のライブ遠征ガイド`}
               </h2>
 
               <p className="mt-4 text-sm leading-8 text-slate-600">
@@ -296,8 +296,11 @@ export default function VenueGuide({
             {guide.areas.length > 0 && (
               <div className="mt-8">
                 <h3 className="text-lg font-extrabold text-slate-900">
-                  周辺エリアの特徴
+                  {guide.seo?.areaHeading ?? '周辺エリアの特徴'}
                 </h3>
+                <p className="mt-2 text-sm leading-7 text-slate-600">
+                  宿泊エリアの候補を紹介しています。実際の掲載ホテルは検索範囲内の施設のみ表示され、エリアによっては候補がない場合もあります。
+                </p>
 
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   {guide.areas.map(
@@ -350,6 +353,49 @@ export default function VenueGuide({
                   )}
                 </div>
               </div>
+            )}
+
+            {/* 会場固有のFAQ：重点会場のみ表示 */}
+            {guide.faqs && guide.faqs.length > 0 && (
+              <section
+                aria-labelledby="venue-specific-faq-heading"
+                className="mt-8 border-t border-slate-200 pt-6"
+              >
+                <h3
+                  id="venue-specific-faq-heading"
+                  className="text-lg font-extrabold text-slate-900"
+                >
+                  {venueName}のライブ遠征に関する質問
+                </h3>
+                <div className="mt-4 space-y-3">
+                  {guide.faqs.map((faq) => (
+                    <details
+                      key={faq.question}
+                      className="group rounded-xl border border-slate-200 bg-white p-4"
+                    >
+                      <summary className="flex cursor-pointer list-none items-start justify-between gap-3 font-bold leading-6 text-slate-900 [&::-webkit-details-marker]:hidden">
+                        <span>{faq.question}</span>
+                        <span
+                          aria-hidden="true"
+                          className="shrink-0 text-lg leading-none text-blue-700 transition-transform group-open:rotate-45"
+                        >
+                          ＋
+                        </span>
+                      </summary>
+                      <p className="mt-3 border-t border-slate-100 pt-3 text-sm leading-7 text-slate-600">
+                        {faq.answer}
+                      </p>
+                    </details>
+                  ))}
+                </div>
+                <a
+                  href="#hotel-results"
+                  className="mt-5 inline-flex items-center justify-center rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-800"
+                >
+                  {venueName}周辺のホテルを比較する
+                  <span aria-hidden="true" className="ml-2">↑</span>
+                </a>
+              </section>
             )}
 
             {/* 参考情報 */}
