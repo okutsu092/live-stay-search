@@ -1,4 +1,3 @@
-
 'use client'
 
 import { useEffect, useState } from 'react'
@@ -31,6 +30,14 @@ type HomeClientProps = {
   initialRadius: number
   isVenuePage?: boolean
 }
+
+const PRIORITY_VENUES = [
+  { id: 1, area: '水道橋・後楽園' },
+  { id: 15, area: '横浜駅・新高島' },
+  { id: 2, area: '九段下・神保町' },
+  { id: 3, area: '新横浜' },
+  { id: 19, area: '海浜幕張' },
+] as const
 
 function ReviewStars({ rating }: { rating: number }) {
   const safeRating = Math.max(0, Math.min(5, rating))
@@ -87,15 +94,12 @@ export default function HomeClient({
   const [radius, setRadius] = useState(initialRadius)
 
   const venueGroups = groupVenuesByPrefecture(venues)
-  // 固定の主要会場候補。実際に登録されている会場のみ掲載する。
-  const featuredVenuePatterns = [
-    /東京ドーム/, /Kアリーナ横浜/i, /日本武道館/, /横浜アリーナ/,
-    /幕張メッセ/, /さいたまスーパーアリーナ/,
-  ]
-  const featuredVenues = featuredVenuePatterns
-    .map((pattern) => venues.find((venue) => pattern.test(venue.name.normalize('NFKC'))))
-    .filter((venue): venue is Venue => venue !== undefined)
-    .filter((venue, index, all) => all.findIndex((item) => item.id === venue.id) === index)
+  // SEO強化済みの重点会場。名称の部分一致ではなく登録済みIDで選ぶ。
+  // 未登録の会場はカードを生成しない。
+  const featuredVenues = PRIORITY_VENUES.flatMap((item) => {
+    const venue = venues.find((venue) => venue.id === item.id)
+    return venue ? [{ venue, area: item.area }] : []
+  })
   const hotels = initialHotels
 
   const hotelsWithPrice = hotels.filter(
@@ -384,6 +388,53 @@ const lowestPrice =
       </section>
 
 
+      {/* TOP：主要会場への直接リンク（通常の会場一覧も下に維持） */}
+      {!isVenuePage && featuredVenues.length > 0 && (
+        <section
+          aria-labelledby="featured-venues-heading"
+          className="border-b border-slate-200 bg-white"
+        >
+          <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <h2
+                id="featured-venues-heading"
+                className="text-xl font-black tracking-tight text-slate-900 sm:text-2xl"
+              >
+                主要会場周辺のホテルを探す
+              </h2>
+              <a
+                href="/venues"
+                className="inline-flex items-center gap-1 rounded-lg text-sm font-bold text-blue-700 transition hover:text-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                全会場を見る
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
+            <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+              {featuredVenues.map(({ venue, area }) => (
+                <li key={venue.id} className="min-w-0">
+                  <a
+                    href={`/venues/${venue.id}`}
+                    className="group flex h-full min-h-36 flex-col rounded-2xl border border-slate-200 bg-slate-50 p-4 transition hover:border-blue-300 hover:bg-blue-50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:p-5"
+                  >
+                    <span className="text-xs font-semibold leading-5 text-slate-500">
+                      {area}
+                    </span>
+                    <h3 className="mt-2 break-words text-base font-black leading-tight text-slate-900 sm:text-lg">
+                      {venue.name}
+                    </h3>
+                    <span className="mt-auto flex items-end justify-between gap-2 pt-3 text-xs font-bold leading-5 text-blue-700 sm:text-sm">
+                      <span>周辺のホテル・遠征ガイド</span>
+                      <span aria-hidden="true" className="shrink-0 transition-transform group-hover:translate-x-0.5">→</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
       {/* Venue page results */}
       {isVenuePage && (
         <>
@@ -571,25 +622,6 @@ const lowestPrice =
             </p>
           </div>
 
-          {featuredVenues.length > 0 && (
-            <div className="mt-8">
-              <h3 className="text-xl font-black text-slate-900">主要ライブ・イベント会場</h3>
-              <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {featuredVenues.map((venue) => (
-                  <li key={venue.id}>
-                    <a href={`/venues/${venue.id}`} className="flex h-full items-center gap-3 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm transition hover:border-blue-300 hover:bg-blue-50">
-                      <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-xl">🎵</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-extrabold text-slate-900">{venue.name}</span>
-                        <span className="mt-1 block text-xs font-semibold text-blue-700">周辺のホテルを探す →</span>
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
           <div className="mt-10">
             <h3 className="text-xl font-black text-slate-900">エリアから会場を探す</h3>
             <nav aria-label="都道府県別会場" className="mt-4 flex flex-wrap gap-2">
@@ -643,4 +675,3 @@ const lowestPrice =
     </main>
   )
 }
-  
