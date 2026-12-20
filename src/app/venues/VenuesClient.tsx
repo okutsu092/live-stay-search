@@ -1,5 +1,5 @@
-
 import { groupVenuesByPrefecture } from '../../lib/group-venues'
+import { groupTokyoVenues } from '../../lib/group-tokyo-venues'
 
 type Venue = {
   id: number
@@ -10,6 +10,50 @@ type Venue = {
 
 type VenuesProps = {
   venues: Venue[]
+}
+
+function VenueCards({
+  venues,
+  headingTag = 'h4',
+}: {
+  venues: { id: number; name: string; address?: string | null | undefined }[]
+  headingTag?: 'h4' | 'h5'
+}) {
+  const Heading = headingTag
+  return (
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {venues.map((venue) => (
+        <a
+          key={venue.id}
+          href={`/venues/${venue.id}`}
+          className="group relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl"
+        >
+          <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-blue-50 transition duration-300 group-hover:scale-125" />
+
+          <div className="relative">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-2xl">
+              📍
+            </div>
+
+            <Heading className="mt-5 text-xl font-extrabold leading-8 text-slate-900">
+              {venue.name}
+            </Heading>
+
+            <p className="mt-3 min-h-12 text-sm leading-6 text-slate-600">
+              {venue.address?.trim() || '住所未登録'}
+            </p>
+
+            <div className="mt-6 flex items-center font-bold text-blue-700">
+              周辺のホテルを見る
+              <span className="ml-2 transition-transform duration-300 group-hover:translate-x-1">
+                →
+              </span>
+            </div>
+          </div>
+        </a>
+      ))}
+    </div>
+  )
 }
 
 export default function VenuesContent({ venues }: VenuesProps) {
@@ -41,8 +85,7 @@ export default function VenuesContent({ venues }: VenuesProps) {
             </a>
 
             <a
-              href="/venues"
-              aria-current="page"
+              href="/venues" aria-current="page"
               className="rounded-full bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700"
             >
               ライブ・イベント会場一覧
@@ -186,52 +229,55 @@ export default function VenuesContent({ venues }: VenuesProps) {
           </div>
         ) : (
           <div className="space-y-12">
-            {venueGroups.map((group) => (
-              <section key={group.prefecture}>
-                <div className="mb-5 flex flex-wrap items-center gap-3 border-b border-slate-200 pb-3">
-                  <h3 className="text-2xl font-extrabold text-slate-900">
-                    {group.prefecture}
-                  </h3>
+            {venueGroups.map((group, index) => {
+              const tokyoAreas = groupTokyoVenues(group.prefecture, group.venues)
+              return (
+                <section key={group.prefecture} id={`venue-list-area-${index}`} className="scroll-mt-28">
+                  <div className="mb-5 flex flex-wrap items-center gap-3 border-b border-slate-200 pb-3">
+                    <h3 className="text-2xl font-extrabold text-slate-900">
+                      {group.prefecture}
+                    </h3>
 
-                  <span className="rounded-full bg-blue-50 px-3 py-1 text-sm font-bold text-blue-700">
-                    {group.venues.length}会場
-                  </span>
-                </div>
+                    <span className="rounded-full bg-blue-50 px-3 py-1 text-sm font-bold text-blue-700">
+                      {group.venues.length}会場
+                    </span>
+                  </div>
 
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {group.venues.map((venue) => (
-                    <a
-                      key={venue.id}
-                      href={`/venues/${venue.id}`}
-                      className="group relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl"
-                    >
-                      <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-blue-50 transition duration-300 group-hover:scale-125" />
-
-                      <div className="relative">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-2xl">
-                          📍
-                        </div>
-
-                        <h4 className="mt-5 text-xl font-extrabold leading-8 text-slate-900">
-                          {venue.name}
-                        </h4>
-
-                        <p className="mt-3 min-h-12 text-sm leading-6 text-slate-600">
-                          {venue.address?.trim() || '住所未登録'}
-                        </p>
-
-                        <div className="mt-6 flex items-center font-bold text-blue-700">
-                          周辺のホテルを見る
-                          <span className="ml-2 transition-transform duration-300 group-hover:translate-x-1">
-                            →
-                          </span>
-                        </div>
+                  {tokyoAreas ? (
+                    <>
+                      <nav aria-label="東京の区・23区外" className="mb-6 flex flex-wrap gap-2">
+                        {tokyoAreas.map((area, areaIndex) => (
+                          <a
+                            key={area.label}
+                            href={`#venue-list-tokyo-${index}-${areaIndex}`}
+                            className="rounded-full border border-blue-100 bg-blue-50 px-3 py-2 text-sm font-bold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100"
+                          >
+                            {area.label}（{area.venues.length}）
+                          </a>
+                        ))}
+                      </nav>
+                      <div className="space-y-8">
+                        {tokyoAreas.map((area, areaIndex) => (
+                          <section
+                            key={area.label}
+                            id={`venue-list-tokyo-${index}-${areaIndex}`}
+                            className="scroll-mt-28"
+                          >
+                            <div className="mb-4 flex items-center gap-3 border-l-4 border-blue-600 pl-3">
+                              <h4 className="text-xl font-extrabold text-slate-900">{area.label}</h4>
+                              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">{area.venues.length}会場</span>
+                            </div>
+                            <VenueCards venues={area.venues} headingTag="h5" />
+                          </section>
+                        ))}
                       </div>
-                    </a>
-                  ))}
-                </div>
-              </section>
-            ))}
+                    </>
+                  ) : (
+                    <VenueCards venues={group.venues} />
+                  )}
+                </section>
+              )
+            })}
           </div>
         )}
       </section>

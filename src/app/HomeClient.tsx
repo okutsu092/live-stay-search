@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { groupVenuesByPrefecture } from '@/lib/group-venues'
+import { groupTokyoVenues } from '@/lib/group-tokyo-venues'
 
 export type Venue = {
   id: number
@@ -38,6 +39,20 @@ const PRIORITY_VENUES = [
   { id: 3, area: '新横浜' },
   { id: 19, area: '海浜幕張' },
 ] as const
+
+function VenueLinks({ venues }: { venues: { id: number; name: string }[] }) {
+  return (
+    <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {venues.map((venue) => (
+        <li key={venue.id}>
+          <a href={`/venues/${venue.id}`} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm font-bold text-slate-800 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800">
+            <span>{venue.name}周辺のホテル</span><span aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 function ReviewStars({ rating }: { rating: number }) {
   const safeRating = Math.max(0, Math.min(5, rating))
@@ -632,20 +647,46 @@ const lowestPrice =
               ))}
             </nav>
             <div className="mt-8 space-y-8">
-              {venueGroups.map((group, index) => (
-                <section key={group.prefecture} id={`venue-area-${index}`} className="scroll-mt-28">
-                  <h4 className="border-b border-slate-200 pb-2 text-lg font-extrabold text-slate-900">{group.prefecture}</h4>
-                  <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {group.venues.map((venue) => (
-                      <li key={venue.id}>
-                        <a href={`/venues/${venue.id}`} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm font-bold text-slate-800 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800">
-                          <span>{venue.name}周辺のホテル</span><span aria-hidden="true">→</span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
+              {venueGroups.map((group, index) => {
+                const tokyoAreas = groupTokyoVenues(group.prefecture, group.venues)
+                return (
+                  <section key={group.prefecture} id={`venue-area-${index}`} className="scroll-mt-28">
+                    <h4 className="border-b border-slate-200 pb-2 text-lg font-extrabold text-slate-900">{group.prefecture}</h4>
+                    {tokyoAreas ? (
+                      <>
+                        <nav aria-label="東京の区・23区外" className="mt-4 flex flex-wrap gap-2">
+                          {tokyoAreas.map((area, areaIndex) => (
+                            <a
+                              key={area.label}
+                              href={`#venue-area-${index}-tokyo-${areaIndex}`}
+                              className="rounded-full border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100 sm:text-sm"
+                            >
+                              {area.label}（{area.venues.length}）
+                            </a>
+                          ))}
+                        </nav>
+                        <div className="mt-5 space-y-6">
+                          {tokyoAreas.map((area, areaIndex) => (
+                            <section
+                              key={area.label}
+                              id={`venue-area-${index}-tokyo-${areaIndex}`}
+                              className="scroll-mt-28"
+                            >
+                              <div className="flex items-center gap-2 border-l-4 border-blue-600 pl-3">
+                                <h5 className="text-base font-extrabold text-slate-900">{area.label}</h5>
+                                <span className="text-xs font-semibold text-slate-500">{area.venues.length}会場</span>
+                              </div>
+                              <VenueLinks venues={area.venues} />
+                            </section>
+                          ))}
+                        </div>
+                      </>
+                    ) : (
+                      <VenueLinks venues={group.venues} />
+                    )}
+                  </section>
+                )
+              })}
             </div>
           </div>
 
