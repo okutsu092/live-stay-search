@@ -46,8 +46,8 @@ export default function VenueGuide({
     .slice(0, 5)
 
   const formatPrice = (price: number | null) => {
-    if (price === null || price === undefined) {
-      return '料金未掲載'
+    if (price == null || !Number.isFinite(price) || price <= 0) {
+      return '料金は予約サイトで確認'
     }
 
     return `${price.toLocaleString('ja-JP')}円〜`
@@ -106,6 +106,7 @@ export default function VenueGuide({
           <div className="grid gap-4 sm:grid-cols-3">
             {distanceGroups.map(
               (group: (typeof distanceGroups)[number]) => {
+                const isOutsideRadius = group.distance * 1000 > radiusMeters
                 const count = hotels.filter(
                   (hotel) => hotel.distance_km <= group.distance
                 ).length
@@ -119,12 +120,21 @@ export default function VenueGuide({
                       {group.label}
                     </p>
 
-                    <p className="mt-2 text-3xl font-black text-slate-900">
-                      {count}
-                      <span className="ml-1 text-base font-bold">
-                        件
-                      </span>
-                    </p>
+                    {isOutsideRadius ? (
+                      <a
+                        href={group.distance === 5
+                          ? `/venues/${venueId}#hotel-results`
+                          : `/venues/${venueId}?radius=${group.distance * 1000}#hotel-results`}
+                        className="mt-2 inline-flex rounded-xl bg-blue-50 px-4 py-3 text-sm font-bold text-blue-700 transition hover:bg-blue-100"
+                      >
+                        {group.label}で検索 →
+                      </a>
+                    ) : (
+                      <p className="mt-2 text-3xl font-black text-slate-900">
+                        {count}
+                        <span className="ml-1 text-base font-bold">件</span>
+                      </p>
+                    )}
 
                     <p className="mt-3 text-xs leading-6 text-slate-500">
                       {group.description}
@@ -242,7 +252,7 @@ export default function VenueGuide({
                     </span>
 
                     <span className="text-xs text-slate-500">
-                      口コミ {hotel.review_count ?? 0}件
+                      {hotel.review_count != null ? `口コミ ${hotel.review_count}件` : '口コミ件数未掲載'}
                     </span>
                   </div>
 

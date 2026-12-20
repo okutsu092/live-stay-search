@@ -11,7 +11,7 @@ export type Venue = {
   nearest_station_access: string | null
   official_url: string | null
   max_capacity: number | null
-  venue_image_url: string | null
+  venue_image_url?: string | null
 }
 
 export type Hotel = {
@@ -47,6 +47,7 @@ const hotelFilters: { mode: FilterMode; label: string; matches: (hotel: Hotel) =
 ]
 
 const INITIAL_HOTEL_LIMIT = 9
+const HOTEL_LOAD_STEP = 18
 
 const DEFAULT_VENUE_IMAGE = "/hero-concert.png"
 
@@ -95,6 +96,17 @@ export default function VenueDetailClient({
   const [radius, setRadius] = useState(initialRadius)
   const [sortMode, setSortMode] = useState<SortMode>('distance')
   const [filterMode, setFilterMode] = useState<FilterMode>('all')
+  const [hotelDisplayLimit, setHotelDisplayLimit] = useState(INITIAL_HOTEL_LIMIT)
+
+  function changeFilter(mode: FilterMode) {
+    setFilterMode(mode)
+    setHotelDisplayLimit(INITIAL_HOTEL_LIMIT)
+  }
+
+  function changeSort(mode: SortMode) {
+    setSortMode(mode)
+    setHotelDisplayLimit(INITIAL_HOTEL_LIMIT)
+  }
 
   const venueGroups = groupVenuesByPrefecture(venues)
 
@@ -123,7 +135,7 @@ export default function VenueDetailClient({
             ? b.price_min
             : Number.POSITIVE_INFINITY
 
-        return priceA - priceB
+        return priceA === priceB ? a.distance_km - b.distance_km : priceA - priceB
       })
     } else {
       result.sort((a, b) => {
@@ -136,7 +148,7 @@ export default function VenueDetailClient({
             ? b.review_average
             : Number.NEGATIVE_INFINITY
 
-        return ratingB - ratingA
+        return ratingA === ratingB ? a.distance_km - b.distance_km : ratingB - ratingA
       })
     }
 
@@ -326,12 +338,11 @@ export default function VenueDetailClient({
 
           <div className="mt-5">
             <p className="text-xs font-medium text-slate-500">
-              楽天トラベルでの最低料金（目安）
+              楽天トラベルの参考最低料金（目安）
             </p>
 
             {hotel.price_min != null && hotel.price_min > 0 ? (
               <p className="mt-1 text-sm font-bold text-slate-700">
-                1泊
                 <span className="ml-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl">
                   {hotel.price_min.toLocaleString('ja-JP')}
                 </span>
@@ -341,7 +352,7 @@ export default function VenueDetailClient({
               </p>
             ) : (
               <p className="mt-2 text-sm font-semibold text-slate-500">
-                料金情報なし
+                料金は予約サイトで確認
               </p>
             )}
           </div>
@@ -722,13 +733,13 @@ export default function VenueDetailClient({
                 </div>
 
                 <p className="mt-3 text-xs font-bold leading-5 text-slate-600 sm:text-sm">
-                  楽天トラベルでの最低料金（目安）
+                  楽天トラベルの参考最低料金（目安）
                 </p>
 
                 <p className="mt-2 break-words text-2xl font-black tracking-tight text-rose-700 sm:text-3xl">
                   {lowestPrice !== null
                     ? `${lowestPrice.toLocaleString('ja-JP')}円〜`
-                    : '情報なし'}
+                    : '要確認'}
                 </p>
               </div>
             </div>
@@ -739,12 +750,12 @@ export default function VenueDetailClient({
           <h3 id="hotel-filter-heading" className="text-base font-black text-slate-900">目的別にホテルを探す</h3>
           <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="ホテルの絞り込み">
             {filterCounts.map((filter) => (
-              <button key={filter.mode} type="button" onClick={() => setFilterMode(filter.mode)} aria-pressed={filterMode === filter.mode} className={`min-h-11 rounded-xl border px-3 py-2 text-left text-sm font-bold transition ${filterMode === filter.mode ? 'border-blue-700 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300'}`}>
+              <button key={filter.mode} type="button" onClick={() => changeFilter(filter.mode)} aria-pressed={filterMode === filter.mode} className={`min-h-11 rounded-xl border px-3 py-2 text-left text-sm font-bold transition ${filterMode === filter.mode ? 'border-blue-700 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300'}`}>
                 {filter.label}<span className="ml-2 text-xs font-semibold">{filter.count}件</span>
               </button>
             ))}
           </div>
-          <p className="mt-3 text-xs leading-6 text-slate-500">掲載データによる絞り込みです。料金・空室は予約サイトで最新情報をご確認ください。表示距離は徒歩時間ではありません。</p>
+          <p className="mt-3 text-xs leading-6 text-slate-500">掲載データによる絞り込みです。一部の条件付き料金や確認が必要な料金は、料金表示・集計の対象外です。料金・空室は予約サイトで最新情報をご確認ください。表示距離は徒歩時間ではありません。</p>
         </section>
 
         <p className="mt-5 text-sm font-bold text-slate-700" role="status">該当{visibleHotels.length.toLocaleString('ja-JP')}件（検索範囲内 全{initialHotels.length.toLocaleString('ja-JP')}件）</p>
@@ -760,7 +771,7 @@ export default function VenueDetailClient({
             <button
               key={mode}
               type="button"
-              onClick={() => setSortMode(mode as SortMode)}
+              onClick={() => changeSort(mode as SortMode)}
               aria-pressed={sortMode === mode}
               className={`rounded-full border px-4 py-2.5 text-sm font-bold transition ${
                 sortMode === mode
@@ -782,27 +793,35 @@ export default function VenueDetailClient({
             <p className="mt-2 text-sm leading-6 text-slate-500">
               {filterMode === 'all' ? '検索範囲を広げて、もう一度お試しください。' : '絞り込み条件を変更してください。'}
             </p>
-            {filterMode !== 'all' && <button type="button" onClick={() => setFilterMode('all')} className="mt-4 rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white">すべてのホテルを表示</button>}
+            {filterMode !== 'all' && <button type="button" onClick={() => changeFilter('all')} className="mt-4 rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white">すべてのホテルを表示</button>}
           </div>
         ) : (
           <div className="mt-6">
             <div className="grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {visibleHotels.slice(0, INITIAL_HOTEL_LIMIT).map(renderHotelCard)}
+              {visibleHotels.slice(0, hotelDisplayLimit).map(renderHotelCard)}
             </div>
 
-            {/* 10件目以降も初期HTMLに出力。クリックによる追加取得はしない。 */}
-            {visibleHotels.length > INITIAL_HOTEL_LIMIT && (
-              <details key={`${sortMode}-${filterMode}`} className="group/more mt-6">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-center gap-3 rounded-xl border border-blue-200 bg-white px-5 py-4 text-center text-sm font-bold text-blue-700 shadow-sm transition hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 [&::-webkit-details-marker]:hidden sm:text-base">
-                  <span className="group-open/more:hidden">残り{(visibleHotels.length - INITIAL_HOTEL_LIMIT).toLocaleString('ja-JP')}件のホテルを表示</span>
-                  <span className="hidden group-open/more:inline">残りのホテルを閉じる</span>
-                  <span aria-hidden="true" className="text-lg leading-none transition-transform group-open/more:rotate-180">⌄</span>
-                </summary>
-                <div className="mt-5 grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
-                  {visibleHotels.slice(INITIAL_HOTEL_LIMIT).map(renderHotelCard)}
-                </div>
-              </details>
-            )}
+            <div className="mt-6 flex flex-col items-center gap-3">
+              <p className="text-sm text-slate-600" role="status">
+                {Math.min(hotelDisplayLimit, visibleHotels.length).toLocaleString('ja-JP')}件 /
+                {' '}{visibleHotels.length.toLocaleString('ja-JP')}件表示
+              </p>
+
+              {visibleHotels.length > hotelDisplayLimit && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setHotelDisplayLimit((limit) =>
+                      Math.min(limit + HOTEL_LOAD_STEP, visibleHotels.length)
+                    )
+                  }
+                  className="flex min-h-14 w-full items-center justify-center gap-3 rounded-xl border border-blue-200 bg-white px-5 py-4 text-center text-sm font-bold text-blue-700 shadow-sm transition hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 sm:max-w-lg sm:text-base"
+                >
+                  さらに{Math.min(HOTEL_LOAD_STEP, visibleHotels.length - hotelDisplayLimit)}件のホテルを表示
+                  <span aria-hidden="true" className="text-lg leading-none">⌄</span>
+                </button>
+              )}
+            </div>
           </div>
         )}
       </section>
