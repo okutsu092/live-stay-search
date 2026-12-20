@@ -20,7 +20,7 @@ type VenuePageProps = {
 }
 
 const VENUE_COLUMNS =
-  'id, name, prefecture, address, nearest_station_access, official_url, max_capacity'
+  'id, name, prefecture, address, nearest_station_access, official_url, max_capacity, venue_image_url'
 
 // 確認済みの特殊料金、または追加確認が必要な料金だけを
 // 表示・集計・価格順の並び替えから除外する。
