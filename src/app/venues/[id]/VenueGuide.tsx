@@ -277,11 +277,11 @@ export default function VenueGuide({
               現在、口コミ評価を確認できるホテルはありません。
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:auto-rows-fr sm:grid-cols-2 lg:grid-cols-3">
               {ratedHotels.map((hotel) => (
                 <div
                   key={hotel.hotel_id}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                  className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
                 >
                   <h3 className="font-bold leading-6 text-slate-900">
                     <HotelNameLink hotel={hotel} />
@@ -304,7 +304,9 @@ export default function VenueGuide({
                   <p className="mt-1 text-xs text-slate-500">
                     会場から約{formatDistance(hotel.distance_km)}
                   </p>
-                  <HotelBookingLink hotel={hotel} />
+                  <div className="mt-auto">
+                    <HotelBookingLink hotel={hotel} />
+                  </div>
                 </div>
               ))}
             </div>
