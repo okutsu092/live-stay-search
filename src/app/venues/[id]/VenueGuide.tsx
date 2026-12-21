@@ -13,6 +13,44 @@ type Props = {
   guide?: VenueGuideData
 }
 
+// 検索結果と同じホテルデータのアフィリエイトURLをそのまま使用する。
+function HotelNameLink({ hotel }: { hotel: Hotel }) {
+  return hotel.affiliate_url ? (
+    <a
+      href={hotel.affiliate_url}
+      target="_blank"
+      rel="sponsored noopener noreferrer"
+      className="break-words text-blue-700 underline decoration-blue-200 underline-offset-4 transition hover:text-blue-900 hover:decoration-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+    >
+      {hotel.hotel_name}
+    </a>
+  ) : (
+    <>{hotel.hotel_name}</>
+  )
+}
+
+function HotelBookingLink({ hotel }: { hotel: Hotel }) {
+  if (!hotel.affiliate_url) {
+    return (
+      <p className="mt-3 text-xs font-semibold text-slate-500">
+        予約情報準備中
+      </p>
+    )
+  }
+
+  return (
+    <a
+      href={hotel.affiliate_url}
+      target="_blank"
+      rel="sponsored noopener noreferrer"
+      aria-label={`${hotel.hotel_name}の空室・料金を見る（別タブで開きます）`}
+      className="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-blue-700 px-4 py-2 text-center text-sm font-bold text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+    >
+      空室・料金を見る →
+    </a>
+  )
+}
+
 export default function VenueGuide({
   venueId,
   venueName,
@@ -177,7 +215,7 @@ export default function VenueGuide({
                 >
                   <div className="min-w-0">
                     <h3 className="font-bold leading-6 text-slate-900">
-                      {hotel.hotel_name}
+                      <HotelNameLink hotel={hotel} />
                     </h3>
 
                     <p className="mt-1 text-xs leading-5 text-slate-500">
@@ -206,6 +244,7 @@ export default function VenueGuide({
                             )}
                         </p>
                       )}
+                    <HotelBookingLink hotel={hotel} />
                   </div>
                 </div>
               ))}
@@ -245,7 +284,7 @@ export default function VenueGuide({
                   className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
                 >
                   <h3 className="font-bold leading-6 text-slate-900">
-                    {hotel.hotel_name}
+                    <HotelNameLink hotel={hotel} />
                   </h3>
 
                   <div className="mt-3 flex items-center gap-2">
@@ -265,6 +304,7 @@ export default function VenueGuide({
                   <p className="mt-1 text-xs text-slate-500">
                     会場から約{formatDistance(hotel.distance_km)}
                   </p>
+                  <HotelBookingLink hotel={hotel} />
                 </div>
               ))}
             </div>
