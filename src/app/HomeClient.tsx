@@ -40,6 +40,11 @@ const PRIORITY_VENUES = [
   { id: 19, area: '海浜幕張' },
 ] as const
 
+// 第2弾の大型会場。従来の5会場カードは維持し、リンクだけを追加する。
+const ADDITIONAL_PRIORITY_VENUE_IDS = [
+  37, 30, 33, 28, 36, 29, 5, 23, 17, 4,
+] as const
+
 function VenueLinks({ venues }: { venues: { id: number; name: string }[] }) {
   return (
     <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -114,6 +119,10 @@ export default function HomeClient({
   const featuredVenues = PRIORITY_VENUES.flatMap((item) => {
     const venue = venues.find((venue) => venue.id === item.id)
     return venue ? [{ venue, area: item.area }] : []
+  })
+  const additionalFeaturedVenues = ADDITIONAL_PRIORITY_VENUE_IDS.flatMap((id) => {
+    const venue = venues.find((item) => item.id === id)
+    return venue ? [venue] : []
   })
   const hotels = initialHotels
 
@@ -404,7 +413,7 @@ const lowestPrice =
 
 
       {/* TOP：主要会場への直接リンク（通常の会場一覧も下に維持） */}
-      {!isVenuePage && featuredVenues.length > 0 && (
+      {!isVenuePage && (featuredVenues.length > 0 || additionalFeaturedVenues.length > 0) && (
         <section
           aria-labelledby="featured-venues-heading"
           className="border-b border-slate-200 bg-white"
@@ -446,6 +455,27 @@ const lowestPrice =
                 </li>
               ))}
             </ul>
+
+            {additionalFeaturedVenues.length > 0 && (
+              <div className="mt-6 border-t border-slate-100 pt-5">
+                <h3 className="text-sm font-bold text-slate-800">
+                  大型ライブ・イベント会場のホテルを探す
+                </h3>
+                <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                  {additionalFeaturedVenues.map((venue) => (
+                    <li key={venue.id} className="min-w-0">
+                      <a
+                        href={`/venues/${venue.id}`}
+                        className="flex h-full items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-3 text-xs font-bold leading-5 text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm"
+                      >
+                        <span className="min-w-0 break-words">{venue.name}周辺のホテル</span>
+                        <span aria-hidden="true" className="shrink-0 text-blue-700">→</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </section>
       )}

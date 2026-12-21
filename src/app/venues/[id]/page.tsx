@@ -5,7 +5,7 @@ import VenueDetailClient from './VenueDetailClient'
 import VenueGuide from './VenueGuide'
 import type { Hotel, Venue } from './VenueDetailClient'
 import { createPublicServerClient } from '@/lib/supabase-server'
-import { getVenueGuide } from '@/data/venue-guides'
+import { getServerVenueGuide } from '@/lib/get-venue-guide'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,18 +50,32 @@ function normalizeHotelPrice(hotel: Hotel): Hotel {
 // 重点会場から同じ都道府県の関連会場へ優先的にリンクする。
 // 実際に取得した会場データに存在するIDだけを使用する。
 const RELATED_VENUE_PRIORITY: Record<number, number[]> = {
-  1: [60, 10, 2, 71],
-  2: [1, 60, 71, 10],
-  3: [37, 15, 17, 16, 72],
+  1: [60, 10, 2, 71, 30, 23],
+  2: [1, 60, 71, 10, 30, 23],
+  3: [37, 15, 17, 16, 72, 36],
+  4: [11, 28],
+  5: [6, 14, 12, 13, 34, 9],
+  6: [5, 14, 12, 13, 9, 34],
+  13: [5, 6, 14, 12, 9, 34],
   15: [17, 18, 16, 3, 72, 36],
+  17: [15, 18, 16, 36, 3, 37],
   19: [29, 27],
+  23: [30, 24, 38, 1, 2, 10],
+  28: [4, 11],
+  29: [19, 27],
+  30: [23, 38, 2, 1, 10, 71],
+  32: [33, 66, 23, 30],
+  33: [32, 66, 23, 30, 1, 2],
+  36: [72, 17, 15, 18, 3, 37],
+  37: [3, 15, 17, 36, 16, 72],
+  38: [30, 23, 2, 1],
 }
 
 function getRelatedVenues(venue: Venue, venues: Venue[]): Venue[] {
   const prefecture = venue.prefecture?.trim()
   if (!prefecture) return []
 
-  const priority = RELATED_VENUE_PRIORITY[venue.id] ?? [1, 2, 3, 15, 19]
+  const priority = RELATED_VENUE_PRIORITY[venue.id] ?? [1, 2, 3, 15, 19, 37, 30, 33, 28, 36, 29, 5, 23, 17, 4]
   const samePrefecture = venues.filter(
     (item) => item.id !== venue.id && item.prefecture?.trim() === prefecture
   )
@@ -110,7 +124,7 @@ export async function generateMetadata({
     notFound()
   }
 
-  const seo = getVenueGuide(venue.id)?.seo
+  const seo = (await getServerVenueGuide(venue.id))?.seo
 
   return {
     title: {
@@ -151,10 +165,11 @@ export default async function VenuePage({
 
   const supabase = createPublicServerClient()
 
-  // 会場一覧とホテル一覧は互いに依存しないため並行取得する。
+  // 会場一覧・ホテル一覧・ガイドを並行取得する。
   const [
     { data: venueData, error: venueError },
     { data: hotelData, error: hotelError },
+    guide,
   ] = await Promise.all([
     supabase
       .from('venues')
@@ -165,6 +180,7 @@ export default async function VenuePage({
       venue_name: venue.name,
       radius_meters: initialRadius,
     }),
+    getServerVenueGuide(venue.id),
   ])
 
   if (venueError) {
@@ -276,7 +292,7 @@ export default async function VenuePage({
         venues={venueData ?? []}
         initialVenueId={venue.id}
         initialSelectedVenue={venue.name}
-        heroDescription={getVenueGuide(venue.id)?.seo?.heroDescription}
+        heroDescription={guide?.seo?.heroDescription}
         initialHotels={initialHotels}
         initialRadius={initialRadius}
       />
@@ -286,6 +302,7 @@ export default async function VenuePage({
         venueName={venue.name}
         hotels={initialHotels}
         radiusMeters={initialRadius}
+        guide={guide}
       />
 
       {/* 会場別FAQ */}

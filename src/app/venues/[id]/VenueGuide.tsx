@@ -10,6 +10,7 @@ type Props = {
   venueName: string
   hotels: Hotel[]
   radiusMeters: number
+  guide?: VenueGuideData
 }
 
 export default function VenueGuide({
@@ -17,8 +18,9 @@ export default function VenueGuide({
   venueName,
   hotels,
   radiusMeters,
+  guide: suppliedGuide,
 }: Props) {
-  const guide: VenueGuideData | undefined = getVenueGuide(venueId)
+  const guide = suppliedGuide ?? getVenueGuide(venueId)
 
   // 距離の近い順に並べる
   const sortedHotels = [...hotels].sort(
