@@ -6,6 +6,8 @@ import VenueGuide from './VenueGuide'
 import type { Hotel, Venue } from './VenueDetailClient'
 import { createPublicServerClient } from '@/lib/supabase-server'
 import { getServerVenueGuide } from '@/lib/get-venue-guide'
+import AreaLinks from '@/components/AreaLinks'
+import { getAreasForVenue } from '@/lib/areas'
 
 export const dynamic = 'force-dynamic'
 
@@ -360,6 +362,9 @@ export default async function VenuePage({
           </div>
         </div>
       </section>
+
+      {/* 対象会場から宿泊エリアガイドへ。対象外の会場は追加表示なし。 */}
+      <AreaLinks areas={getAreasForVenue(venue.id)} heading="周辺の宿泊エリアガイド" />
 
       {/* 同じ都道府県の会場への内部リンク */}
       <section

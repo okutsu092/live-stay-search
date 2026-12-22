@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { groupVenuesByPrefecture } from '@/lib/group-venues'
 import { groupTokyoVenues } from '@/lib/group-tokyo-venues'
+import AreaLinks from '@/components/AreaLinks'
+import { getAvailableAreas } from '@/lib/areas'
 
 export type Venue = {
   id: number
@@ -457,6 +459,11 @@ const lowestPrice =
             </ul>
           </div>
         </section>
+      )}
+
+      {/* Pilot: area guides. Existing venue search and major venue section unchanged. */}
+      {!isVenuePage && (
+        <AreaLinks areas={getAvailableAreas(new Set(venues.map((venue) => venue.id)))} />
       )}
 
       {/* Venue page results */}
