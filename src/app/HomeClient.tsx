@@ -9,6 +9,9 @@ export type Venue = {
   name: string
   prefecture: string | null
   address: string | null
+  max_capacity?: number | null
+  is_featured?: boolean
+  featured_capacity_comparable?: boolean
 }
 
 export type Hotel = {
@@ -32,18 +35,24 @@ type HomeClientProps = {
   isVenuePage?: boolean
 }
 
-const PRIORITY_VENUES = [
-  { id: 1, area: '水道橋・後楽園' },
-  { id: 15, area: '横浜駅・新高島' },
-  { id: 2, area: '九段下・神保町' },
-  { id: 3, area: '新横浜' },
-  { id: 19, area: '海浜幕張' },
-] as const
+// Supabase の掲載フラグを使用。展示施設は単一会場の客席数と比較しない。
+function getFeaturedVenues(venues: Venue[]): Venue[] {
+  const capacity = (venue: Venue) =>
+    typeof venue.max_capacity === 'number' &&
+    Number.isFinite(venue.max_capacity) &&
+    venue.max_capacity > 0
+      ? venue.max_capacity
+      : 0
 
-// 第2弾の大型会場。従来の5会場カードは維持し、リンクだけを追加する。
-const ADDITIONAL_PRIORITY_VENUE_IDS = [
-  37, 30, 33, 28, 36, 29, 5, 23, 17, 4,
-] as const
+  const sortCapacity = (venue: Venue) =>
+    venue.featured_capacity_comparable === false ? 0 : capacity(venue)
+
+  return venues
+    .filter((venue) => venue.is_featured === true)
+    .sort((a, b) =>
+      sortCapacity(b) - sortCapacity(a) || a.id - b.id
+    )
+}
 
 function VenueLinks({ venues }: { venues: { id: number; name: string }[] }) {
   return (
@@ -114,16 +123,7 @@ export default function HomeClient({
   const [radius, setRadius] = useState(initialRadius)
 
   const venueGroups = groupVenuesByPrefecture(venues)
-  // SEO強化済みの重点会場。名称の部分一致ではなく登録済みIDで選ぶ。
-  // 未登録の会場はカードを生成しない。
-  const featuredVenues = PRIORITY_VENUES.flatMap((item) => {
-    const venue = venues.find((venue) => venue.id === item.id)
-    return venue ? [{ venue, area: item.area }] : []
-  })
-  const additionalFeaturedVenues = ADDITIONAL_PRIORITY_VENUE_IDS.flatMap((id) => {
-    const venue = venues.find((item) => item.id === id)
-    return venue ? [venue] : []
-  })
+  const featuredVenues = getFeaturedVenues(venues)
   const hotels = initialHotels
 
   const hotelsWithPrice = hotels.filter(
@@ -412,8 +412,8 @@ const lowestPrice =
       </section>
 
 
-      {/* TOP：主要会場への直接リンク（通常の会場一覧も下に維持） */}
-      {!isVenuePage && (featuredVenues.length > 0 || additionalFeaturedVenues.length > 0) && (
+      {/* TOP：主要会場を1つの一覧に統合。通常の会場一覧も下に維持。 */}
+      {!isVenuePage && featuredVenues.length > 0 && (
         <section
           aria-labelledby="featured-venues-heading"
           className="border-b border-slate-200 bg-white"
@@ -424,7 +424,7 @@ const lowestPrice =
                 id="featured-venues-heading"
                 className="text-xl font-black tracking-tight text-slate-900 sm:text-2xl"
               >
-                主要会場周辺のホテルを探す
+                主要ライブ・イベント会場周辺のホテルを探す
               </h2>
               <a
                 href="/venues"
@@ -434,48 +434,27 @@ const lowestPrice =
                 <span aria-hidden="true">→</span>
               </a>
             </div>
-            <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-              {featuredVenues.map(({ venue, area }) => (
+            <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+              {featuredVenues.map((venue) => (
                 <li key={venue.id} className="min-w-0">
                   <a
                     href={`/venues/${venue.id}`}
-                    className="group flex h-full min-h-36 flex-col rounded-2xl border border-slate-200 bg-slate-50 p-4 transition hover:border-blue-300 hover:bg-blue-50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:p-5"
+                    className="group flex h-full flex-col rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:border-blue-300 hover:bg-blue-50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:p-4"
                   >
                     <span className="text-xs font-semibold leading-5 text-slate-500">
-                      {area}
+                      {venue.prefecture ?? ''}
                     </span>
-                    <h3 className="mt-2 break-words text-base font-black leading-tight text-slate-900 sm:text-lg">
+                    <h3 className="mt-1 break-words text-sm font-extrabold leading-snug text-slate-900 sm:text-base">
                       {venue.name}
                     </h3>
                     <span className="mt-auto flex items-end justify-between gap-2 pt-3 text-xs font-bold leading-5 text-blue-700 sm:text-sm">
-                      <span>周辺のホテル・遠征ガイド</span>
+                      <span>周辺のホテルを見る</span>
                       <span aria-hidden="true" className="shrink-0 transition-transform group-hover:translate-x-0.5">→</span>
                     </span>
                   </a>
                 </li>
               ))}
             </ul>
-
-            {additionalFeaturedVenues.length > 0 && (
-              <div className="mt-6 border-t border-slate-100 pt-5">
-                <h3 className="text-sm font-bold text-slate-800">
-                  大型ライブ・イベント会場のホテルを探す
-                </h3>
-                <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-                  {additionalFeaturedVenues.map((venue) => (
-                    <li key={venue.id} className="min-w-0">
-                      <a
-                        href={`/venues/${venue.id}`}
-                        className="flex h-full items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-3 text-xs font-bold leading-5 text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:text-sm"
-                      >
-                        <span className="min-w-0 break-words">{venue.name}周辺のホテル</span>
-                        <span aria-hidden="true" className="shrink-0 text-blue-700">→</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
         </section>
       )}
