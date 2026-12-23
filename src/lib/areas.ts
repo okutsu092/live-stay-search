@@ -1,5 +1,11 @@
-// 主要3エリアのパイロット。会場名はDBから取得するため、名称変更にも追従。
-export type AreaSlug = 'ariake-odaiba' | 'suidobashi-korakuen' | 'shin-yokohama'
+// ライブ遠征の主要宿泊エリア。会場名はDBから取得するため、名称変更にも追従。
+export type AreaSlug =
+  | 'ariake-odaiba'
+  | 'suidobashi-korakuen'
+  | 'shin-yokohama'
+  | 'yokohama-minatomirai'
+  | 'kokuritsu-jingu'
+  | 'makuhari'
 
 export type AreaSummary = {
   slug: AreaSlug
@@ -30,6 +36,27 @@ export const AREAS: readonly AreaSummary[] = [
     prefecture: '神奈川県',
     summary: '横浜アリーナ・日産スタジアムへのライブ遠征',
     venueIds: [3, 37],
+  },
+  {
+    slug: 'yokohama-minatomirai',
+    name: '横浜・みなとみらい',
+    prefecture: '神奈川県',
+    summary: 'Kアリーナ横浜、ぴあアリーナMM、関内周辺のライブ・イベント遠征',
+    venueIds: [15, 17, 36, 18, 72, 16],
+  },
+  {
+    slug: 'kokuritsu-jingu',
+    name: '国立競技場・神宮外苑',
+    prefecture: '東京都',
+    summary: 'MUFGスタジアム（国立競技場）・神宮球場・日本青年館ホールへの遠征',
+    venueIds: [30, 38, 54],
+  },
+  {
+    slug: 'makuhari',
+    name: '幕張・海浜幕張',
+    prefecture: '千葉県',
+    summary: '幕張メッセ・ZOZOマリンスタジアムへのライブ・イベント遠征',
+    venueIds: [19, 29],
   },
 ]
 
