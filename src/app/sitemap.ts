@@ -39,6 +39,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     {
       url: `${baseUrl}/faq`,
     },
+    {
+      url: `${baseUrl}/live-guide`,
+    },
     ...areaUrls,
     ...venueUrls,
   ]

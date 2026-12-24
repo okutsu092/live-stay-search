@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { groupVenuesByPrefecture } from '@/lib/group-venues'
-import { groupTokyoVenues } from '@/lib/group-tokyo-venues'
 import AreaLinks from '@/components/AreaLinks'
+import { FeaturedVenueCards, VenueAreaList, LiveHelpLinks } from '@/components/HomeVenueSections'
 import { getAvailableAreas } from '@/lib/areas'
 
 export type Venue = {
@@ -14,6 +14,7 @@ export type Venue = {
   max_capacity?: number | null
   is_featured?: boolean
   featured_capacity_comparable?: boolean
+  venue_image_url?: string | null
 }
 
 export type Hotel = {
@@ -54,20 +55,6 @@ function getFeaturedVenues(venues: Venue[]): Venue[] {
     .sort((a, b) =>
       sortCapacity(b) - sortCapacity(a) || a.id - b.id
     )
-}
-
-function VenueLinks({ venues }: { venues: { id: number; name: string }[] }) {
-  return (
-    <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {venues.map((venue) => (
-        <li key={venue.id}>
-          <a href={`/venues/${venue.id}`} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm font-bold text-slate-800 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800">
-            <span>{venue.name}周辺のホテル</span><span aria-hidden="true">→</span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  )
 }
 
 function ReviewStars({ rating }: { rating: number }) {
@@ -414,52 +401,8 @@ const lowestPrice =
       </section>
 
 
-      {/* TOP：主要会場を1つの一覧に統合。通常の会場一覧も下に維持。 */}
-      {!isVenuePage && featuredVenues.length > 0 && (
-        <section
-          aria-labelledby="featured-venues-heading"
-          className="border-b border-slate-200 bg-white"
-        >
-          <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <h2
-                id="featured-venues-heading"
-                className="text-xl font-black tracking-tight text-slate-900 sm:text-2xl"
-              >
-                主要ライブ・イベント会場周辺のホテルを探す
-              </h2>
-              <a
-                href="/venues"
-                className="inline-flex items-center gap-1 rounded-lg text-sm font-bold text-blue-700 transition hover:text-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-              >
-                全会場を見る
-                <span aria-hidden="true">→</span>
-              </a>
-            </div>
-            <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-              {featuredVenues.map((venue) => (
-                <li key={venue.id} className="min-w-0">
-                  <a
-                    href={`/venues/${venue.id}`}
-                    className="group flex h-full flex-col rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:border-blue-300 hover:bg-blue-50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:p-4"
-                  >
-                    <span className="text-xs font-semibold leading-5 text-slate-500">
-                      {venue.prefecture ?? ''}
-                    </span>
-                    <h3 className="mt-1 break-words text-sm font-extrabold leading-snug text-slate-900 sm:text-base">
-                      {venue.name}
-                    </h3>
-                    <span className="mt-auto flex items-end justify-between gap-2 pt-3 text-xs font-bold leading-5 text-blue-700 sm:text-sm">
-                      <span>周辺のホテルを見る</span>
-                      <span aria-hidden="true" className="shrink-0 transition-transform group-hover:translate-x-0.5">→</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
+      {/* 主要会場：スマホ9件・PC全件 */}
+      {!isVenuePage && <FeaturedVenueCards venues={featuredVenues} />}
 
       {/* Pilot: area guides. Existing venue search and major venue section unchanged. */}
       {!isVenuePage && (
@@ -638,84 +581,10 @@ const lowestPrice =
         </>
       )}
 
-      {/* Venue links */}
-      <section className="bg-slate-50">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-          <div className="text-center">
-            <p className="text-sm font-bold tracking-widest text-blue-700">
-              FIND YOUR VENUE
-            </p>
-            <h2 className="mt-2 text-2xl font-black sm:text-3xl">
-              会場からホテルを探す
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-slate-600">
-              ライブ・イベント会場の一覧から、周辺のホテルを探せます。
-            </p>
-          </div>
+      {/* 全会場リンクは削除せず、スマホのみエリア別に開閉 */}
+      <VenueAreaList venues={venues} compact={!isVenuePage} />
 
-          <div className="mt-10">
-            <h3 className="text-xl font-black text-slate-900">エリアから会場を探す</h3>
-            <nav aria-label="都道府県別会場" className="mt-4 flex flex-wrap gap-2">
-              {venueGroups.map((group, index) => (
-                <a key={group.prefecture} href={`#venue-area-${index}`} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">
-                  {group.prefecture}（{group.venues.length}）
-                </a>
-              ))}
-            </nav>
-            <div className="mt-8 space-y-8">
-              {venueGroups.map((group, index) => {
-                const tokyoAreas = groupTokyoVenues(group.prefecture, group.venues)
-                return (
-                  <section key={group.prefecture} id={`venue-area-${index}`} className="scroll-mt-28">
-                    <h4 className="border-b border-slate-200 pb-2 text-lg font-extrabold text-slate-900">{group.prefecture}</h4>
-                    {tokyoAreas ? (
-                      <>
-                        <nav aria-label="東京の区・23区外" className="mt-4 flex flex-wrap gap-2">
-                          {tokyoAreas.map((area, areaIndex) => (
-                            <a
-                              key={area.label}
-                              href={`#venue-area-${index}-tokyo-${areaIndex}`}
-                              className="rounded-full border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100 sm:text-sm"
-                            >
-                              {area.label}（{area.venues.length}）
-                            </a>
-                          ))}
-                        </nav>
-                        <div className="mt-5 space-y-6">
-                          {tokyoAreas.map((area, areaIndex) => (
-                            <section
-                              key={area.label}
-                              id={`venue-area-${index}-tokyo-${areaIndex}`}
-                              className="scroll-mt-28"
-                            >
-                              <div className="flex items-center gap-2 border-l-4 border-blue-600 pl-3">
-                                <h5 className="text-base font-extrabold text-slate-900">{area.label}</h5>
-                                <span className="text-xs font-semibold text-slate-500">{area.venues.length}会場</span>
-                              </div>
-                              <VenueLinks venues={area.venues} />
-                            </section>
-                          ))}
-                        </div>
-                      </>
-                    ) : (
-                      <VenueLinks venues={group.venues} />
-                    )}
-                  </section>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className="mt-8 text-center">
-            <a
-              href="/venues"
-              className="inline-flex rounded-full bg-slate-900 px-7 py-3 font-bold text-white transition hover:bg-slate-700"
-            >
-              会場一覧を見る →
-            </a>
-          </div>
-        </div>
-      </section>
+      {!isVenuePage && <LiveHelpLinks />}
 
       {/* Footer */}
       <footer className="bg-slate-950 px-4 py-8 text-center text-sm text-slate-400">

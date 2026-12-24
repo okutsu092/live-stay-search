@@ -23,7 +23,7 @@ export default async function HomePage() {
   const { data: venueData, error: venueError } = await supabase
     .from('venues')
     .select(
-      'id, name, prefecture, address, max_capacity, is_featured, featured_capacity_comparable'
+      'id, name, prefecture, address, max_capacity, is_featured, featured_capacity_comparable, venue_image_url'
     )
     .order('name')
     .returns<Venue[]>()
