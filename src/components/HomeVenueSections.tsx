@@ -193,21 +193,29 @@ export function VenueAreaList({ venues, compact = true }: { venues: Venue[]; com
 }
 
 const helpLinks = [
-  { icon: '🚆', title: 'ライブ会場への交通・移動', description: '新幹線・高速バス・終演後の移動', href: '/live-guide#transport' },
-  { icon: '☕', title: '開演までの過ごし方', description: '待ち時間・荷物・食事の準備', href: '/live-guide#before-live' },
-  { icon: '🎒', title: 'ライブの持ち物・便利グッズ', description: '双眼鏡・モバイルバッテリーなど', href: '/live-guide#goods' },
+  { image: '/guide-images/transport.webp', title: 'ライブ会場への交通・移動', description: '新幹線・高速バス・終演後の移動', href: '/live-guide#transport' },
+  { image: '/guide-images/before-live.webp', title: '開演までの過ごし方', description: '待ち時間・荷物・食事の準備', href: '/live-guide#before-live' },
+  { image: '/guide-images/checklist.webp', title: 'ライブの持ち物・便利グッズ', description: '双眼鏡・モバイルバッテリーなど', href: '/live-guide#goods' },
 ]
 
 export function LiveHelpLinks() {
   return (
     <section aria-labelledby="live-help-heading" className="bg-white">
       <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-12 lg:px-8">
-        <h2 id="live-help-heading" className="text-xl font-black text-slate-900 sm:text-2xl">ライブ参加に役立つ情報</h2>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 id="live-help-heading" className="text-xl font-black text-slate-900 sm:text-2xl">ライブ参加に役立つ情報</h2>
+          <a
+            href="/live-guide"
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-indigo-600 px-6 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 sm:w-auto"
+          >
+            全11記事を見る →
+          </a>
+        </div>
         <ul className="mt-4 grid gap-3 md:grid-cols-3">
           {helpLinks.map((item) => (
             <li key={item.href}>
               <a href={item.href} className="group flex h-full items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:border-blue-300 hover:bg-blue-50">
-                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-xl">{item.icon}</span>
+                <img src={item.image} alt="" width={744} height={496} loading="lazy" decoding="async" className="h-16 w-24 shrink-0 rounded-lg object-cover" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-extrabold leading-snug text-slate-900">{item.title}</span>
                   <span className="mt-1 block text-xs leading-5 text-slate-600">{item.description}</span>
