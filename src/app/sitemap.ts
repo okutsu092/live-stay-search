@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { createPublicServerClient } from '@/lib/supabase-server'
 import { areaHref, getAvailableAreas } from '@/lib/areas'
+import { guideArticles, guideHref } from '@/lib/live-guide'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,6 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     {
       url: `${baseUrl}/live-guide`,
     },
+    ...guideArticles.map((article) => ({ url: baseUrl + guideHref(article.slug) })),
     ...areaUrls,
     ...venueUrls,
   ]
